@@ -1,0 +1,3 @@
+server.ps1
+*.log
+.DS_Store
