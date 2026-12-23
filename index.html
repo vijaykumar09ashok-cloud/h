@@ -1,21 +1,142 @@
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>VidyaSetu — Smart Coaching & Student Portal</title>
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyAIGJNZEPO5QW3_fkdPUopt-NMXvpEYmYU",
-  authDomain: "gurukul-hub-20414.firebaseapp.com",
-  projectId: "gurukul-hub-20414",
-  storageBucket: "gurukul-hub-20414.firebasestorage.app",
-  messagingSenderId: "628309802761",
-  appId: "1:628309802761:web:805b9e6642e458776c5dd8",
-  measurementId: "G-ERV6ZXJ64K"
-};
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f8fafc; color: #0f172a; min-height: 100vh; }
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); }
+    .btn { background: #4f46e5; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
+    .btn:hover { background: #4338ca; }
+    .btn-outline { background: #fff; color: #4f46e5; border: 1px solid #4f46e5; }
+    .btn-danger { background: #dc2626; }
+    .hidden { display: none !important; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e0e7ff; color: #3730a3; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin: 6px 0 12px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="app" class="container">
+    <!-- Loading Screen -->
+    <div id="loading-view" class="card" style="text-align:center; padding:40px;">
+      <h2>VidyaSetu</h2>
+      <p style="margin-top:8px; color:#64748b;">Loading portal...</p>
+    </div>
+
+    <!-- Auth View -->
+    <div id="auth-view" class="hidden">
+      <div class="card" style="max-width:440px; margin:24px auto;">
+        <h2 style="margin-bottom:4px;">VidyaSetu</h2>
+        <p style="color:#64748b; font-size:14px; margin-bottom:16px;">Log in or create your account to continue.</p>
+
+        <div id="auth-error" class="hidden" style="background:#fee2e2; color:#b91c1c; padding:10px; border-radius:8px; margin-bottom:12px; font-size:13px;"></div>
+
+        <label>Email Address</label>
+        <input type="email" id="auth-email" placeholder="you@example.com" />
+
+        <label>Password</label>
+        <input type="password" id="auth-password" placeholder="Min 6 characters" />
+
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button id="btn-login" class="btn" style="flex:1;">Log In</button>
+          <button id="btn-signup" class="btn btn-outline" style="flex:1;">Sign Up</button>
+        </div>
+
+        <button id="btn-google" class="btn btn-outline" style="width:100%; margin-top:10px;">
+          Continue with Google
+        </button>
+      </div>
+    </div>
+
+    <!-- Super Admin Dashboard -->
+    <div id="admin-view" class="hidden">
+      <div class="header">
+        <div>
+          <h2>Super Admin Dashboard <span class="badge">Owner</span></h2>
+          <p id="admin-email-label" style="font-size:13px; color:#64748b;"></p>
+        </div>
+        <button class="btn btn-danger" onclick="logoutUser()">Logout</button>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Total Teachers</h3>
+          <p id="stat-teachers" style="font-size:28px; font-weight:700; margin-top:6px;">0</p>
+        </div>
+        <div class="card">
+          <h3>Total Students</h3>
+          <p id="stat-students" style="font-size:28px; font-weight:700; margin-top:6px;">0</p>
+        </div>
+        <div class="card">
+          <h3>Active Batches</h3>
+          <p id="stat-batches" style="font-size:28px; font-weight:700; margin-top:6px;">0</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="header" style="margin-bottom:10px;">
+          <h3>Teachers Login List</h3>
+          <button class="btn btn-outline" onclick="loadTeachersList()">Refresh</button>
+        </div>
+        <div id="teachers-list">
+          <p style="color:#64748b;">Loading teachers...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Teacher / Student Dashboard -->
+    <div id="user-view" class="hidden">
+      <div class="header">
+        <div>
+          <h2 id="user-welcome">Welcome</h2>
+          <p id="user-role-label" style="font-size:13px; color:#64748b;"></p>
+        </div>
+        <button class="btn btn-danger" onclick="logoutUser()">Logout</button>
+      </div>
+      <div class="card">
+        <h3>Your Classroom</h3>
+        <p style="margin-top:6px; color:#475569;">Aapke batches, notes, schedules aur notices yahan show honge.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    // Aapka asli Firebase Config (gurukul-hub-20414)
+    const firebaseConfig = {
+      apiKey: "AIzaSyAIGJNZEPO5QW3_fkdPUopt-NMXvpEYmYU",
+      authDomain: "gurukul-hub-20414.firebaseapp.com",
+      projectId: "gurukul-hub-20414",
+      storageBucket: "gurukul-hub-20414.firebasestorage.app",
+      messagingSenderId: "628309802761",
+      appId: "1:628309802761:web:805b9e6642e458776c5dd8",
+      measurementId: "G-ERV6ZXJ64K"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const OWNER_EMAIL = "vijaykumar.09.ashok@gmail.com";
+
+    const loadingView = document.getElementById("loading-view");
+    const authView = document.getElementById("auth-view");
+    const adminView = document.
