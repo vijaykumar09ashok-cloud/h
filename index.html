@@ -120,4 +120,205 @@
   <!-- Firebase Compat SDKs (Project: gurukul-hub-20414) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- Apni existing JS files (agar aapne js/ folder mein rakhi hain) -->
+  <!-- <script src="/js/firebase-config.js"></script> -->
+  <!-- <script src="/js/app.js"></script> -->
+
+  <script>
+    // 1. Apna exact Firebase Config yahan daalein (Project: gurukul-hub-20414)
+    // Note: Agar aap js/firebase-config.js use kar rahe hain to upar wala script uncomment karke is block ko hata sakte hain.
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "gurukul-hub-20414.firebaseapp.com",
+      projectId: "gurukul-hub-20414",
+      storageBucket: "gurukul-hub-20414.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const OWNER_EMAIL = "vijaykumar.09.ashok@gmail.com";
+
+    // Views
+    const loadingView = document.getElementById("loading-view");
+    const authView = document.getElementById("auth-view");
+    const adminView = document.getElementById("admin-view");
+    const userView = document.getElementById("user-view");
+    const authError = document.getElementById("auth-error");
+
+    function showOnly(view) {
+      [loadingView, authView, adminView, userView].forEach((el) => el.classList.add("hidden"));
+      view.classList.remove("hidden");
+    }
+
+    function showError(msg) {
+      authError.textContent = msg;
+      authError.classList.remove("hidden");
+    }
+
+    // 2. Auth State Listener (Owner email se login karte hi Admin khulega)
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        showOnly(authView);
+        return;
+      }
+
+      const email = (user.email || "").toLowerCase();
+
+      // login_users mein record update karein
+      try {
+        await db.collection("login_users").doc(user.uid).set({
+          email: email,
+          lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
+          uid: user.uid
+        }, { merge: true });
+      } catch (e) {
+        console.warn("login_users update skipped:", e);
+      }
+
+      if (email === OWNER_EMAIL.toLowerCase()) {
+        document.getElementById("admin-email-label").textContent = user.email;
+        showOnly(adminView);
+        loadAdminStats();
+        loadTeachersList();
+      } else {
+        document.getElementById("user-welcome").textContent = `Welcome, ${user.displayName || user.email}`;
+        document.getElementById("user-role-label").textContent = user.email;
+        showOnly(userView);
+      }
+    });
+
+    // 3. Login / Signup / Google Handlers
+    document.getElementById("btn-login").onclick = async () => {
+      authError.classList.add("hidden");
+      const email = document.getElementById("auth-email").value.trim();
+      const pass = document.getElementById("auth-password").value;
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+      } catch (err) {
+        showError(err.message);
+      }
+    };
+
+    document.getElementById("btn-signup").onclick = async () => {
+      authError.classList.add("hidden");
+      const email = document.getElementById("auth-email").value.trim();
+      const pass = document.getElementById("auth-password").value;
+      try {
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        await db.collection("users").doc(cred.user.uid).set({
+          email: email,
+          role: "student",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        showError(err.message);
+      }
+    };
+
+    document.getElementById("btn-google").onclick = async () => {
+      authError.classList.add("hidden");
+      const provider = new firebase.auth.GoogleAuthProvider();
+      try {
+        await auth.signInWithPopup(provider);
+      } catch (err) {
+        showError(err.message);
+      }
+    };
+
+    function logoutUser() {
+      auth.signOut();
+    }
+
+    // 4. Admin Stats & Teachers Login List
+    async function loadAdminStats() {
+      try {
+        const usersSnap = await db.collection("users").get();
+        let teachers = 0, students = 0;
+        usersSnap.forEach((doc) => {
+          const r = (doc.data().role || "").toLowerCase();
+          if (r === "teacher") teachers++;
+          else if (r === "student") students++;
+        });
+        document.getElementById("stat-teachers").textContent = teachers;
+        document.getElementById("stat-students").textContent = students;
+
+        const batchesSnap = await db.collection("batches").get();
+        document.getElementById("stat-batches").textContent = batchesSnap.size;
+      } catch (e) {
+        console.error("Stats error:", e);
+      }
+    }
+
+    async function loadTeachersList() {
+      const container = document.getElementById("teachers-list");
+      container.innerHTML = "<p style='color:#64748b;'>Loading teachers...</p>";
+
+      try {
+        const snap = await db.collection("users").where("role", "==", "teacher").get();
+        if (snap.empty) {
+          container.innerHTML = "<p style='color:#64748b;'>Abhi koi teacher register nahi hua hai.</p>";
+          return;
+        }
+
+        let html = "";
+        snap.forEach((doc) => {
+          const t = doc.data();
+          const status = t.approved ? "Approved ✅" : "Pending ⏳";
+          html += `
+            <div style="border:1px solid #e2e8f0; border-radius:8px; padding:12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <strong>${t.name || "Teacher"}</strong><br/>
+                <span style="font-size:13px; color:#475569;">${t.email || ""}</span><br/>
+                <span class="badge" style="margin-top:4px;">${status}</span>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn" onclick="approveTeacher('${doc.id}')">Approve</button>
+                <button class="btn btn-danger" onclick="removeTeacher('${doc.id}')">Delete</button>
+              </div>
+            </div>
+          `;
+        });
+        container.innerHTML = html;
+      } catch (err) {
+        container.innerHTML = `<p style="color:#dc2626;">Error: ${err.message}</p>`;
+      }
+    }
+
+    async function approveTeacher(uid) {
+      await db.collection("users").doc(uid).update({ approved: true });
+      loadTeachersList();
+    }
+
+    async function removeTeacher(uid) {
+      if (!confirm("Delete this teacher record?")) return;
+      await db.collection("users").doc(uid).delete();
+      loadTeachersList();
+      loadAdminStats();
+    }
+
+    // 5. Service Worker Auto-Update & Reload
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").then((reg) => {
+        reg.onupdatefound = () => {
+          const newWorker = reg.installing;
+          newWorker.onstatechange = () => {
+            if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+              window.location.reload();
+            }
+          };
+        };
+      }).catch((err) => {
+        console.log("SW registration failed:", err);
+      });
+    }
+  </script>
+</body>
+</html>
