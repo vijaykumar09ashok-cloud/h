@@ -297,7 +297,6 @@
         console.warn("Popup failed, trying redirect:", err.code);
         if (
           err.code === "auth/popup-blocked" ||
-          err.code === "auth/popup-closed-by-user" ||
           err.code === "auth/operation-not-supported-in-this-environment"
         ) {
           await auth.signInWithRedirect(provider);
