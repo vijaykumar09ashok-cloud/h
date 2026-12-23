@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Gurukul Hub — Pro Coaching & Fee Management Portal</title>
+  <title>Gurukul Hub — Pro Coaching, Lectures & Fee Portal</title>
 
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
@@ -35,10 +35,11 @@
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e0e7ff; color: #3730a3; }
     .badge-teacher { background: #dcfce7; color: #166534; }
     .badge-student { background: #f1f5f9; color: #334155; }
-    .badge-pending { background: #fef3c7; color: #92400e; }
     .badge-paid { background: #dcfce7; color: #166534; }
     .badge-due { background: #fee2e2; color: #991b1b; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .batch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .batch-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
     .stat-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 15px; }
     .stat-label { font-size: 12px; color: #64748b; font-weight: 600; }
     .stat-val { font-size: 24px; font-weight: 800; color: #0f172a; margin-top: 4px; }
@@ -56,11 +57,12 @@
     .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: #e2e8f0; }
     .google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 11px 16px; font-size: 14px; }
     .empty-msg { color: #64748b; font-size: 13px; padding: 8px 0; }
+    .quiz-opt { display: block; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 8px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; cursor: pointer; font-size: 14px; }
+    .quiz-opt.selected { border-color: #4f46e5; background: #eef2ff; font-weight: 600; }
     @media print { .no-print { display: none !important; } }
   </style>
 </head>
 <body>
-  <!-- Pro SVG Logo -->
   <svg width="0" height="0" style="position:absolute">
     <defs>
       <linearGradient id="ghGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -77,7 +79,7 @@
   </svg>
 
   <div id="app" class="container">
-    <!-- Loading View -->
+    <!-- Loading -->
     <div id="loading-view" class="card" style="max-width:420px; margin:70px auto; text-align:center; padding:40px 24px;">
       <div class="brand brand-center">
         <svg class="brand-logo brand-logo-lg"><use href="#gurukul-logo"></use></svg>
@@ -89,7 +91,7 @@
       <p style="margin-top:8px; color:#64748b; font-size:13px;">Loading workspace...</p>
     </div>
 
-    <!-- Auth View -->
+    <!-- Auth -->
     <div id="auth-view" class="hidden">
       <div class="card" style="max-width:420px; margin:30px auto; padding:26px 22px;">
         <div class="brand brand-center">
@@ -104,7 +106,6 @@
 
         <label>Email Address</label>
         <input type="email" id="auth-email" placeholder="you@example.com" />
-
         <label>Password</label>
         <input type="password" id="auth-password" placeholder="Min 6 characters" />
 
@@ -127,7 +128,7 @@
       </div>
     </div>
 
-    <!-- Main Dashboard (Admin / Teacher / Student) -->
+    <!-- Main Dashboard -->
     <div id="main-view" class="hidden">
       <div class="card header no-print">
         <div class="brand">
@@ -143,19 +144,18 @@
         <button class="btn btn-danger btn-sm" onclick="logoutUser()">Logout</button>
       </div>
 
-      <!-- Navigation Tabs -->
       <div id="nav-tabs" class="tabs no-print"></div>
 
-      <!-- Tab: Overview -->
+      <!-- Overview -->
       <div id="tab-overview" class="tab-panel">
         <div id="stats-grid" class="grid"></div>
         <div class="card">
-          <h3>Quick Actions</h3>
-          <p id="overview-desc" style="font-size:13px; color:#475569; margin-top:6px;">Aap upar ke tabs se Batches, Fees, Notes, Attendance, Doubts aur Notices manage kar sakte hain.</p>
+          <h3>Quick Guide</h3>
+          <p style="font-size:13px; color:#475569; margin-top:6px;">Batches tab mein jakar <strong>Explore Batch</strong> par click karein — andar Video Lectures aur PDF Notes milenge. Tests tab mein +4 / -1 MCQ Quiz dein.</p>
         </div>
       </div>
 
-      <!-- Tab: Users & Roles (Admin) -->
+      <!-- Users & Roles (Admin) -->
       <div id="tab-users" class="tab-panel hidden">
         <div class="card">
           <div class="header" style="margin-bottom:10px;">
@@ -166,7 +166,114 @@
         </div>
       </div>
 
-      <!-- Tab: Fee Management (Admin & Student) -->
+      <!-- Batches & PW-Style Lectures -->
+      <div id="tab-batches" class="tab-panel hidden">
+        <!-- Batch List View -->
+        <div id="batches-list-view">
+          <div id="create-batch-card" class="card hidden">
+            <h3>Create New Batch</h3>
+            <div class="row-grid" style="margin-top:8px;">
+              <div>
+                <label>Batch Name</label>
+                <input id="batch-name" placeholder="Arjuna JEE 2027" />
+              </div>
+              <div>
+                <label>Target Class/Exam</label>
+                <input id="batch-target" placeholder="Class 11th JEE" />
+              </div>
+              <div>
+                <label>Batch Code</label>
+                <input id="batch-code" placeholder="JEE-APEX-27" />
+              </div>
+              <div>
+                <label>Price (₹)</label>
+                <input id="batch-price" type="number" placeholder="4500" />
+              </div>
+            </div>
+            <button class="btn" onclick="createBatch()">Create Batch</button>
+          </div>
+
+          <div id="join-batch-card" class="card hidden">
+            <h3>Join Batch by Code</h3>
+            <div style="display:flex; gap:8px; align-items:flex-end;">
+              <div style="flex:1;">
+                <label>Enter Batch Code</label>
+                <input id="join-code-input" placeholder="e.g. JEE-APEX-27" style="margin-bottom:0;" />
+              </div>
+              <button class="btn" onclick="joinBatchByCode()">Join</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Study Dashboard — Batches</h3>
+            <div id="batches-list" class="batch-grid" style="margin-top:12px;"><p class="empty-msg">Loading batches...</p></div>
+          </div>
+        </div>
+
+        <!-- Inside Batch (Lectures & PDFs) -->
+        <div id="batch-detail-view" class="hidden">
+          <button class="btn btn-outline btn-sm" style="margin-bottom:12px;" onclick="closeBatchDetail()">← Back to Batches</button>
+          <div class="card">
+            <div class="header">
+              <div>
+                <span id="detail-batch-target" class="badge">Target</span>
+                <h2 id="detail-batch-title" style="margin-top:6px;">Batch Title</h2>
+                <p style="font-size:12px; color:#64748b; margin-top:2px;">All Video Lectures & DPP PDF Notes</p>
+              </div>
+              <span id="detail-batch-code" class="badge badge-teacher">CODE</span>
+            </div>
+          </div>
+
+          <div id="add-lecture-card" class="card hidden">
+            <h3>Add New Lecture</h3>
+            <div class="row-grid" style="margin-top:8px;">
+              <div>
+                <label>Subject</label>
+                <input id="lec-subject" placeholder="Physics" />
+              </div>
+              <div>
+                <label>Lecture Title</label>
+                <input id="lec-title" placeholder="Units & Dimensions - 01" />
+              </div>
+              <div>
+                <label>Video URL (YouTube / Drive)</label>
+                <input id="lec-video" placeholder="https://youtube.com/..." />
+              </div>
+              <div>
+                <label>Notes PDF URL</label>
+                <input id="lec-pdf" placeholder="https://drive.google.com/..." />
+              </div>
+            </div>
+            <button class="btn" onclick="addLectureToBatch()">Publish Lecture</button>
+          </div>
+
+          <div class="card">
+            <h3>Lectures & Notes</h3>
+            <div id="lectures-list" style="margin-top:10px;"><p class="empty-msg">Loading lectures...</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Test Series (MCQ +4 / -1) -->
+      <div id="tab-tests" class="tab-panel hidden">
+        <div class="card">
+          <div class="header">
+            <div>
+              <h3>Live MCQ Test Series</h3>
+              <p style="font-size:12px; color:#64748b;">Marking Scheme: <strong>+4</strong> Right, <strong>-1</strong> Wrong</p>
+            </div>
+            <span id="quiz-timer" class="badge badge-due">05:00</span>
+          </div>
+          <div id="quiz-area" style="margin-top:14px;"></div>
+          <div style="margin-top:12px; display:flex; gap:8px;">
+            <button class="btn" onclick="submitQuiz()">Submit Test</button>
+            <button class="btn btn-outline" onclick="startQuiz()">Restart Test</button>
+          </div>
+          <div id="quiz-result" class="hidden" style="margin-top:14px; padding:12px; background:#eef2ff; border-radius:10px;"></div>
+        </div>
+      </div>
+
+      <!-- Fee Management -->
       <div id="tab-fees" class="tab-panel hidden">
         <div id="admin-fee-form" class="card hidden">
           <h3>Add / Record Student Fee</h3>
@@ -176,7 +283,7 @@
               <input id="fee-email" placeholder="student@gmail.com" />
             </div>
             <div>
-              <label>Month / Purpose</label>
+              <label>Month / Batch</label>
               <input id="fee-month" placeholder="December 2026" />
             </div>
             <div>
@@ -203,127 +310,61 @@
         </div>
       </div>
 
-      <!-- Tab: Batches -->
-      <div id="tab-batches" class="tab-panel hidden">
-        <div id="create-batch-card" class="card hidden">
-          <h3>Create New Batch</h3>
-          <div class="row-grid" style="margin-top:8px;">
-            <div>
-              <label>Batch Name</label>
-              <input id="batch-name" placeholder="Class 10 Maths / SSC CGL" />
-            </div>
-            <div>
-              <label>Batch Code</label>
-              <input id="batch-code" placeholder="JEE-APEX-27" />
-            </div>
-            <div>
-              <label>Timing</label>
-              <input id="batch-timing" placeholder="5:00 PM - 6:30 PM" />
-            </div>
-          </div>
-          <button class="btn" onclick="createBatch()">Create Batch</button>
-        </div>
-
-        <div id="join-batch-card" class="card hidden">
-          <h3>Join Batch by Code</h3>
-          <div style="display:flex; gap:8px; align-items:flex-end;">
-            <div style="flex:1;">
-              <label>Enter Batch Code</label>
-              <input id="join-code-input" placeholder="e.g. JEE-APEX-27" style="margin-bottom:0;" />
-            </div>
-            <button class="btn" onclick="joinBatchByCode()">Join</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>Active Batches</h3>
-          <div id="batches-list" style="margin-top:10px;"><p class="empty-msg">Loading batches...</p></div>
-        </div>
-      </div>
-
-      <!-- Tab: Notes & PYQs -->
+      <!-- Notes -->
       <div id="tab-notes" class="tab-panel hidden">
         <div id="add-note-card" class="card hidden">
           <h3>Upload Study Note / PDF Link</h3>
           <div class="row-grid" style="margin-top:8px;">
-            <div>
-              <label>Title</label>
-              <input id="note-title" placeholder="Algebra Chapter 1 Notes" />
-            </div>
-            <div>
-              <label>Subject / Batch</label>
-              <input id="note-subject" placeholder="Maths" />
-            </div>
-            <div>
-              <label>PDF / Google Drive Link</label>
-              <input id="note-link" placeholder="https://..." />
-            </div>
+            <div><label>Title</label><input id="note-title" placeholder="Algebra Chapter 1" /></div>
+            <div><label>Subject</label><input id="note-subject" placeholder="Maths" /></div>
+            <div><label>PDF / Drive Link</label><input id="note-link" placeholder="https://..." /></div>
           </div>
           <button class="btn" onclick="addNote()">Publish Note</button>
         </div>
-
         <div class="card">
           <h3>Study Notes & Materials</h3>
           <div id="notes-list" style="margin-top:10px;"><p class="empty-msg">Loading notes...</p></div>
         </div>
       </div>
 
-      <!-- Tab: Attendance -->
+      <!-- Attendance -->
       <div id="tab-attendance" class="tab-panel hidden">
         <div id="mark-att-card" class="card hidden">
           <h3>Mark Student Attendance</h3>
           <div class="row-grid" style="margin-top:8px;">
-            <div>
-              <label>Student Email</label>
-              <input id="att-email" placeholder="student@gmail.com" />
-            </div>
-            <div>
-              <label>Date</label>
-              <input id="att-date" type="date" />
-            </div>
-            <div>
-              <label>Status</label>
-              <select id="att-status">
-                <option value="Present">Present</option>
-                <option value="Absent">Absent</option>
-              </select>
-            </div>
+            <div><label>Student Email</label><input id="att-email" placeholder="student@gmail.com" /></div>
+            <div><label>Date</label><input id="att-date" type="date" /></div>
+            <div><label>Status</label><select id="att-status"><option value="Present">Present</option><option value="Absent">Absent</option></select></div>
           </div>
           <button class="btn" onclick="markAttendance()">Save Attendance</button>
         </div>
-
         <div class="card">
           <h3>Attendance Log</h3>
           <div id="attendance-list" style="margin-top:10px;"><p class="empty-msg">Loading attendance...</p></div>
         </div>
       </div>
 
-      <!-- Tab: Ask Sir / Doubts -->
+      <!-- Doubts -->
       <div id="tab-doubts" class="tab-panel hidden">
         <div class="card">
           <h3>Ask a Doubt</h3>
-          <label>Your Question</label>
           <textarea id="doubt-text" rows="2" placeholder="Apna doubt yahan likhein..."></textarea>
           <button class="btn" onclick="postDoubt()">Submit Doubt</button>
         </div>
-
         <div class="card">
           <h3>Doubts Inbox</h3>
           <div id="doubts-list" style="margin-top:10px;"><p class="empty-msg">Loading doubts...</p></div>
         </div>
       </div>
 
-      <!-- Tab: Live Notices -->
+      <!-- Notices -->
       <div id="tab-notices" class="tab-panel hidden">
         <div id="add-notice-card" class="card hidden">
           <h3>Post Live Notice</h3>
-          <label>Notice Title</label>
-          <input id="notice-title" placeholder="Sunday Test Schedule" />
-          <label>Message</label>
-          <textarea id="notice-body" rows="2" placeholder="Details yahan likhein..."></textarea>
+          <label>Title</label><input id="notice-title" placeholder="Sunday Test Schedule" />
+          <label>Message</label><textarea id="notice-body" rows="2" placeholder="Details yahan likhein..."></textarea>
           <button class="btn" onclick="postNotice()">Publish Notice</button>
         </div>
-
         <div class="card">
           <h3>Live Notice Board</h3>
           <div id="notices-list" style="margin-top:10px;"><p class="empty-msg">Loading notices...</p></div>
@@ -354,7 +395,8 @@
     const OWNER_EMAIL = "vijaykumar.09.ashok@gmail.com";
 
     let currentUser = null;
-    let currentRole = "student"; // "owner" | "teacher" | "student"
+    let currentRole = "student";
+    let selectedBatchId = null;
 
     const loadingView = document.getElementById("loading-view");
     const authView = document.getElementById("auth-view");
@@ -365,31 +407,18 @@
       [loadingView, authView, mainView].forEach((el) => el.classList.add("hidden"));
       view.classList.remove("hidden");
     }
+    function showError(msg) { authError.textContent = msg; authError.classList.remove("hidden"); }
 
-    function showError(msg) {
-      authError.textContent = msg;
-      authError.classList.remove("hidden");
-    }
-
-    // Set default date in attendance
     document.getElementById("att-date").value = new Date().toISOString().split("T")[0];
 
-    auth.getRedirectResult().catch((err) => {
-      if (err && err.message) showError(err.message);
-    });
+    auth.getRedirectResult().catch((err) => { if (err && err.message) showError(err.message); });
 
     auth.onAuthStateChanged(async (user) => {
-      if (!user) {
-        currentUser = null;
-        showOnly(authView);
-        return;
-      }
-
+      if (!user) { currentUser = null; showOnly(authView); return; }
       currentUser = user;
       const email = (user.email || "").toLowerCase();
       const displayName = user.displayName || email.split("@")[0];
 
-      // Record login
       try {
         await db.collection("login_users").doc(user.uid).set({
           email, name: displayName, uid: user.uid,
@@ -404,17 +433,12 @@
           const ref = db.collection("users").doc(user.uid);
           const snap = await ref.get();
           if (!snap.exists) {
-            await ref.set({
-              email, name: displayName, role: "student", approved: true,
-              createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
+            await ref.set({ email, name: displayName, role: "student", approved: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
             currentRole = "student";
           } else {
             currentRole = (snap.data().role || "student").toLowerCase();
           }
-        } catch (e) {
-          currentRole = "student";
-        }
+        } catch (e) { currentRole = "student"; }
       }
 
       setupUIForRole(displayName, email);
@@ -424,45 +448,35 @@
     function setupUIForRole(name, email) {
       const badge = document.getElementById("header-role-badge");
       document.getElementById("header-user-info").textContent = `${name} • ${email}`;
+      if (currentRole === "owner") { badge.textContent = "Owner / Admin"; badge.className = "badge"; }
+      else if (currentRole === "teacher") { badge.textContent = "Teacher ✅"; badge.className = "badge badge-teacher"; }
+      else { badge.textContent = "Student"; badge.className = "badge badge-student"; }
 
-      if (currentRole === "owner") {
-        badge.textContent = "Owner / Admin";
-        badge.className = "badge";
-      } else if (currentRole === "teacher") {
-        badge.textContent = "Teacher ✅";
-        badge.className = "badge badge-teacher";
-      } else {
-        badge.textContent = "Student";
-        badge.className = "badge badge-student";
-      }
-
-      // Toggle creator forms
       const isStaff = currentRole === "owner" || currentRole === "teacher";
       document.getElementById("admin-fee-form").classList.toggle("hidden", !isStaff);
       document.getElementById("create-batch-card").classList.toggle("hidden", !isStaff);
+      document.getElementById("add-lecture-card").classList.toggle("hidden", !isStaff);
       document.getElementById("join-batch-card").classList.toggle("hidden", isStaff);
       document.getElementById("add-note-card").classList.toggle("hidden", !isStaff);
       document.getElementById("mark-att-card").classList.toggle("hidden", !isStaff);
       document.getElementById("add-notice-card").classList.toggle("hidden", !isStaff);
       document.getElementById("fee-list-title").textContent = isStaff ? "All Fee Records" : "My Fee Status";
 
-      // Build tabs
       const tabs = [
         { id: "overview", label: "Overview" },
         ...(currentRole === "owner" ? [{ id: "users", label: "Users & Roles" }] : []),
+        { id: "batches", label: "Batches & Lectures" },
+        { id: "tests", label: "Test Series" },
         { id: "fees", label: "Fee Management" },
-        { id: "batches", label: "Batches" },
         { id: "notes", label: "Notes" },
         { id: "attendance", label: "Attendance" },
         { id: "doubts", label: "Ask Sir" },
         { id: "notices", label: "Notices" }
       ];
-
       const nav = document.getElementById("nav-tabs");
       nav.innerHTML = tabs.map((t, i) =>
         `<button class="tab-btn ${i === 0 ? "active" : ""}" onclick="openTab('${t.id}', this)">${t.label}</button>`
       ).join("");
-
       openTab("overview", nav.firstChild);
     }
 
@@ -474,15 +488,16 @@
 
       if (tabId === "overview") loadOverview();
       else if (tabId === "users") loadUsers();
+      else if (tabId === "batches") { closeBatchDetail(); loadBatches(); }
+      else if (tabId === "tests") startQuiz();
       else if (tabId === "fees") loadFees();
-      else if (tabId === "batches") loadBatches();
       else if (tabId === "notes") loadNotes();
       else if (tabId === "attendance") loadAttendance();
       else if (tabId === "doubts") loadDoubts();
       else if (tabId === "notices") loadNotices();
     }
 
-    // AUTH HANDLERS
+    // AUTH
     document.getElementById("btn-login").onclick = async () => {
       authError.classList.add("hidden");
       const email = document.getElementById("auth-email").value.trim();
@@ -491,7 +506,6 @@
       if (pass.length < 6) return showError("Password kam se kam 6 characters ka hona chahiye.");
       try { await auth.signInWithEmailAndPassword(email, pass); } catch (e) { showError(e.message); }
     };
-
     document.getElementById("btn-signup").onclick = async () => {
       authError.classList.add("hidden");
       const email = document.getElementById("auth-email").value.trim();
@@ -500,38 +514,27 @@
       if (pass.length < 6) return showError("Password kam se kam 6 characters ka hona chahiye.");
       try {
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
-        await db.collection("users").doc(cred.user.uid).set({
-          email, name: email.split("@")[0], role: "student", approved: true,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
+        await db.collection("users").doc(cred.user.uid).set({ email, name: email.split("@")[0], role: "student", approved: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
       } catch (e) { showError(e.message); }
     };
-
     document.getElementById("btn-google").onclick = async () => {
       authError.classList.add("hidden");
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
-      try {
-        await auth.signInWithPopup(provider);
-      } catch (err) {
-        if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
-          await auth.signInWithRedirect(provider);
-        } else {
-          showError(err.message);
-        }
+      try { await auth.signInWithPopup(provider); }
+      catch (err) {
+        if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") await auth.signInWithRedirect(provider);
+        else showError(err.message);
       }
     };
-
     function logoutUser() { auth.signOut(); }
 
-    // 1. OVERVIEW
+    // OVERVIEW
     async function loadOverview() {
       const grid = document.getElementById("stats-grid");
       try {
         const [uSnap, bSnap, fSnap] = await Promise.all([
-          db.collection("users").get(),
-          db.collection("batches").get(),
-          db.collection("fees").get()
+          db.collection("users").get(), db.collection("batches").get(), db.collection("fees").get()
         ]);
         let teachers = 0, students = 0, collected = 0, pending = 0;
         uSnap.forEach((d) => (d.data().role === "teacher" ? teachers++ : students++));
@@ -541,7 +544,6 @@
           if (currentRole === "student" && (f.email || "").toLowerCase() !== currentUser.email.toLowerCase()) return;
           if (f.status === "Paid") collected += amt; else pending += amt;
         });
-
         grid.innerHTML = (currentRole === "student")
           ? `<div class="stat-card"><div class="stat-label">Active Batches</div><div class="stat-val">${bSnap.size}</div></div>
              <div class="stat-card"><div class="stat-label">Fees Paid</div><div class="stat-val" style="color:#16a34a;">₹${collected}</div></div>
@@ -551,12 +553,10 @@
              <div class="stat-card"><div class="stat-label">Batches</div><div class="stat-val">${bSnap.size}</div></div>
              <div class="stat-card"><div class="stat-label">Fees Collected</div><div class="stat-val" style="color:#16a34a;">₹${collected}</div></div>
              <div class="stat-card"><div class="stat-label">Fees Pending</div><div class="stat-val" style="color:#dc2626;">₹${pending}</div></div>`;
-      } catch (e) {
-        grid.innerHTML = `<div class="card">Stats loading error: ${e.message}</div>`;
-      }
+      } catch (e) { grid.innerHTML = `<div class="card">${e.message}</div>`; }
     }
 
-    // 2. USERS & ROLES (Admin)
+    // USERS
     async function loadUsers() {
       const box = document.getElementById("users-list");
       try {
@@ -564,108 +564,41 @@
         if (snap.empty) return (box.innerHTML = "<p class='empty-msg'>Koi user nahi mila.</p>");
         box.innerHTML = "";
         snap.forEach((doc) => {
-          const u = doc.data();
-          const isT = u.role === "teacher";
+          const u = doc.data(); const isT = u.role === "teacher";
           box.innerHTML += `
             <div class="list-item">
-              <div>
-                <strong>${u.name || "User"}</strong>
-                <span class="badge ${isT ? "badge-teacher" : "badge-student"}">${isT ? "Teacher" : "Student"}</span><br/>
-                <span style="font-size:12px; color:#475569;">${u.email || ""}</span>
-              </div>
+              <div><strong>${u.name || "User"}</strong> <span class="badge ${isT ? "badge-teacher" : "badge-student"}">${isT ? "Teacher" : "Student"}</span><br/>
+              <span style="font-size:12px; color:#475569;">${u.email || ""}</span></div>
               <div class="btn-group">
-                <button class="btn btn-sm ${isT ? "btn-warning" : "btn-success"}" onclick="setRole('${doc.id}', '${isT ? "student" : "teacher"}')">
-                  ${isT ? "Make Student" : "Make Teacher"}
-                </button>
+                <button class="btn btn-sm ${isT ? "btn-warning" : "btn-success"}" onclick="setRole('${doc.id}', '${isT ? "student" : "teacher"}')">${isT ? "Make Student" : "Make Teacher"}</button>
                 <button class="btn btn-sm btn-danger" onclick="delDoc('users','${doc.id}',loadUsers)">Delete</button>
               </div>
             </div>`;
         });
       } catch (e) { box.innerHTML = `<p class="empty-msg">${e.message}</p>`; }
     }
+    async function setRole(uid, role) { await db.collection("users").doc(uid).update({ role, approved: true }); loadUsers(); }
 
-    async function setRole(uid, role) {
-      await db.collection("users").doc(uid).update({ role, approved: true });
-      loadUsers();
-    }
-
-    // 3. FEE MANAGEMENT
-    async function addFeeRecord() {
-      const email = document.getElementById("fee-email").value.trim().toLowerCase();
-      const month = document.getElementById("fee-month").value.trim();
-      const amount = Number(document.getElementById("fee-amount").value);
-      const status = document.getElementById("fee-status").value;
-      if (!email || !month || !amount) return alert("Saari details bharein.");
-      await db.collection("fees").add({
-        email, month, amount, status,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      document.getElementById("fee-email").value = "";
-      document.getElementById("fee-amount").value = "";
-      loadFees();
-    }
-
-    async function loadFees() {
-      const box = document.getElementById("fees-list");
-      try {
-        const snap = await db.collection("fees").orderBy("createdAt", "desc").get();
-        let html = "";
-        snap.forEach((doc) => {
-          const f = doc.data();
-          if (currentRole === "student" && (f.email || "").toLowerCase() !== currentUser.email.toLowerCase()) return;
-          const isPaid = f.status === "Paid";
-          const isStaff = currentRole !== "student";
-          html += `
-            <div class="list-item">
-              <div>
-                <strong>${f.email}</strong> — ₹${f.amount}
-                <span class="badge ${isPaid ? "badge-paid" : "badge-due"}">${f.status}</span><br/>
-                <span style="font-size:12px; color:#475569;">${f.month}</span>
-              </div>
-              <div class="btn-group no-print">
-                ${isStaff ? `<button class="btn btn-sm ${isPaid ? "btn-warning" : "btn-success"}" onclick="toggleFee('${doc.id}','${isPaid ? "Pending" : "Paid"}')">${isPaid ? "Mark Due" : "Mark Paid"}</button>
-                <button class="btn btn-sm btn-danger" onclick="delDoc('fees','${doc.id}',loadFees)">Delete</button>` : ""}
-              </div>
-            </div>`;
-        });
-        box.innerHTML = html || "<p class='empty-msg'>Abhi koi fee record nahi hai.</p>";
-      } catch (e) { box.innerHTML = `<p class="empty-msg">${e.message}</p>`; }
-    }
-
-    async function toggleFee(id, status) {
-      await db.collection("fees").doc(id).update({ status });
-      loadFees();
-    }
-
-    // 4. BATCHES
+    // BATCHES & PW-STYLE LECTURES
     async function createBatch() {
       const name = document.getElementById("batch-name").value.trim();
+      const target = document.getElementById("batch-target").value.trim() || "All Target";
       const code = document.getElementById("batch-code").value.trim().toUpperCase();
-      const timing = document.getElementById("batch-timing").value.trim();
+      const price = Number(document.getElementById("batch-price").value || 0);
       if (!name || !code) return alert("Batch name aur code zaroori hai.");
-      await db.collection("batches").add({
-        name, code, timing, createdBy: currentUser.email,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      document.getElementById("batch-name").value = "";
-      document.getElementById("batch-code").value = "";
-      document.getElementById("batch-timing").value = "";
+      await db.collection("batches").add({ name, target, code, price, createdBy: currentUser.email, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      ["batch-name", "batch-target", "batch-code", "batch-price"].forEach((id) => (document.getElementById(id).value = ""));
       loadBatches();
     }
-
     async function joinBatchByCode() {
       const code = document.getElementById("join-code-input").value.trim().toUpperCase();
       if (!code) return alert("Batch code daalein.");
       const snap = await db.collection("batches").where("code", "==", code).get();
-      if (snap.empty) return alert("Galat Batch Code! Dobara check karein.");
-      await db.collection("users").doc(currentUser.uid).update({
-        joinedBatches: firebase.firestore.FieldValue.arrayUnion(code)
-      });
+      if (snap.empty) return alert("Galat Batch Code!");
+      await db.collection("users").doc(currentUser.uid).update({ joinedBatches: firebase.firestore.FieldValue.arrayUnion(code) });
       document.getElementById("join-code-input").value = "";
       alert(`Batch ${code} successfully joined!`);
-      loadBatches();
     }
-
     async function loadBatches() {
       const box = document.getElementById("batches-list");
       const snap = await db.collection("batches").orderBy("createdAt", "desc").get();
@@ -674,67 +607,196 @@
       let html = "";
       snap.forEach((doc) => {
         const b = doc.data();
+        const safeName = (b.name || "").replace(/'/g, "\\'");
+        const safeTarget = (b.target || "Target Batch").replace(/'/g, "\\'");
         html += `
-          <div class="list-item">
+          <div class="batch-card">
             <div>
-              <strong>${b.name}</strong> <span class="badge">${b.code}</span><br/>
-              <span style="font-size:12px; color:#475569;">${b.timing || "Timing TBA"}</span>
+              <span class="badge">${b.target || "Target Batch"}</span>
+              <h3 style="margin-top:8px;">${b.name}</h3>
+              <p style="font-size:12px; color:#64748b; margin-top:2px;">Code: <strong>${b.code}</strong></p>
+              <p style="font-size:18px; font-weight:800; color:#16a34a; margin:8px 0 12px;">${b.price ? "₹" + b.price : "Free"}</p>
             </div>
-            ${isStaff ? `<button class="btn btn-sm btn-danger" onclick="delDoc('batches','${doc.id}',loadBatches)">Delete</button>` : ""}
+            <div style="display:flex; gap:6px;">
+              <button class="btn" style="flex:1;" onclick="openBatchDetail('${doc.id}','${safeName}','${safeTarget}','${b.code}')">Explore Batch</button>
+              ${isStaff ? `<button class="btn btn-danger btn-sm" onclick="delDoc('batches','${doc.id}',loadBatches)">Delete</button>` : ""}
+            </div>
           </div>`;
       });
       box.innerHTML = html;
     }
+    function openBatchDetail(id, name, target, code) {
+      selectedBatchId = id;
+      document.getElementById("detail-batch-title").textContent = name;
+      document.getElementById("detail-batch-target").textContent = target;
+      document.getElementById("detail-batch-code").textContent = code;
+      document.getElementById("batches-list-view").classList.add("hidden");
+      document.getElementById("batch-detail-view").classList.remove("hidden");
+      loadLectures();
+    }
+    function closeBatchDetail() {
+      selectedBatchId = null;
+      document.getElementById("batch-detail-view").classList.add("hidden");
+      document.getElementById("batches-list-view").classList.remove("hidden");
+    }
+    async function addLectureToBatch() {
+      if (!selectedBatchId) return;
+      const subject = document.getElementById("lec-subject").value.trim() || "General";
+      const title = document.getElementById("lec-title").value.trim();
+      const videoUrl = document.getElementById("lec-video").value.trim();
+      const pdfNotes = document.getElementById("lec-pdf").value.trim();
+      if (!title) return alert("Lecture title likhein.");
+      await db.collection("batches").doc(selectedBatchId).collection("lectures").add({
+        subject, title, videoUrl, pdfNotes, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      ["lec-subject", "lec-title", "lec-video", "lec-pdf"].forEach((id) => (document.getElementById(id).value = ""));
+      loadLectures();
+    }
+    async function loadLectures() {
+      const box = document.getElementById("lectures-list");
+      const snap = await db.collection("batches").doc(selectedBatchId).collection("lectures").orderBy("createdAt", "desc").get();
+      if (snap.empty) return (box.innerHTML = "<p class='empty-msg'>Is batch mein abhi koi lecture nahi hai.</p>");
+      const isStaff = currentRole !== "student";
+      let html = "";
+      snap.forEach((doc) => {
+        const l = doc.data();
+        html += `
+          <div class="list-item">
+            <div>
+              <span class="badge">${l.subject}</span>
+              <h4 style="margin-top:6px;">${l.title}</h4>
+            </div>
+            <div class="btn-group">
+              ${l.videoUrl ? `<a class="btn btn-sm" href="${l.videoUrl}" target="_blank" style="text-decoration:none;">▶ Watch Lecture</a>` : ""}
+              ${l.pdfNotes ? `<a class="btn btn-sm btn-outline" href="${l.pdfNotes}" target="_blank" style="text-decoration:none;">📄 Notes PDF</a>` : ""}
+              ${isStaff ? `<button class="btn btn-sm btn-danger" onclick="delLecture('${doc.id}')">Delete</button>` : ""}
+            </div>
+          </div>`;
+      });
+      box.innerHTML = html;
+    }
+    async function delLecture(id) {
+      if (!confirm("Delete lecture?")) return;
+      await db.collection("batches").doc(selectedBatchId).collection("lectures").doc(id).delete();
+      loadLectures();
+    }
 
-    // 5. NOTES
+    // TEST SERIES (MCQ +4 / -1)
+    const sampleQuiz = [
+      { q: "SI unit of Force kya hoti hai?", opts: ["Joule", "Newton", "Watt", "Pascal"], ans: 1 },
+      { q: "Mole concept mein 1 mole mein kitne particles hote hain?", opts: ["6.022 × 10²³", "3.14 × 10²³", "9.8 × 10²²", "1.6 × 10⁻¹⁹"], ans: 0 },
+      { q: "Powerhouse of the cell kise kehte hain?", opts: ["Nucleus", "Ribosome", "Mitochondria", "Golgi body"], ans: 2 }
+    ];
+    let quizAnswers = {};
+    let timerInterval = null;
+    function startQuiz() {
+      quizAnswers = {};
+      document.getElementById("quiz-result").classList.add("hidden");
+      const area = document.getElementById("quiz-area");
+      area.innerHTML = sampleQuiz.map((item, idx) => `
+        <div style="margin-bottom:14px;">
+          <p style="font-weight:700; margin-bottom:6px;">Q${idx + 1}. ${item.q}</p>
+          ${item.opts.map((o, oi) =>
+            `<button class="quiz-opt" id="q${idx}-o${oi}" onclick="selectOpt(${idx}, ${oi})">${o}</button>`
+          ).join("")}
+        </div>`).join("");
+      clearInterval(timerInterval);
+      let secs = 300;
+      timerInterval = setInterval(() => {
+        secs--;
+        if (secs <= 0) { clearInterval(timerInterval); submitQuiz(); return; }
+        const m = String(Math.floor(secs / 60)).padStart(2, "0");
+        const s = String(secs % 60).padStart(2, "0");
+        document.getElementById("quiz-timer").textContent = `${m}:${s}`;
+      }, 1000);
+    }
+    function selectOpt(qi, oi) {
+      quizAnswers[qi] = oi;
+      sampleQuiz[qi].opts.forEach((_, idx) => {
+        document.getElementById(`q${qi}-o${idx}`).classList.toggle("selected", idx === oi);
+      });
+    }
+    function submitQuiz() {
+      clearInterval(timerInterval);
+      let right = 0, wrong = 0;
+      sampleQuiz.forEach((item, idx) => {
+        if (quizAnswers[idx] === undefined) return;
+        if (quizAnswers[idx] === item.ans) right++; else wrong++;
+      });
+      const score = right * 4 - wrong;
+      const res = document.getElementById("quiz-result");
+      res.innerHTML = `<strong>Score: ${score} / ${sampleQuiz.length * 4}</strong><br/>Right: ${right} (+${right * 4}) • Wrong: ${wrong} (-${wrong})`;
+      res.classList.remove("hidden");
+    }
+
+    // FEE MANAGEMENT
+    async function addFeeRecord() {
+      const email = document.getElementById("fee-email").value.trim().toLowerCase();
+      const month = document.getElementById("fee-month").value.trim();
+      const amount = Number(document.getElementById("fee-amount").value);
+      const status = document.getElementById("fee-status").value;
+      if (!email || !month || !amount) return alert("Saari details bharein.");
+      await db.collection("fees").add({ email, month, amount, status, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      document.getElementById("fee-email").value = ""; document.getElementById("fee-amount").value = "";
+      loadFees();
+    }
+    async function loadFees() {
+      const box = document.getElementById("fees-list");
+      const snap = await db.collection("fees").orderBy("createdAt", "desc").get();
+      let html = "";
+      snap.forEach((doc) => {
+        const f = doc.data();
+        if (currentRole === "student" && (f.email || "").toLowerCase() !== currentUser.email.toLowerCase()) return;
+        const isPaid = f.status === "Paid";
+        const isStaff = currentRole !== "student";
+        html += `
+          <div class="list-item">
+            <div><strong>${f.email}</strong> — ₹${f.amount} <span class="badge ${isPaid ? "badge-paid" : "badge-due"}">${f.status}</span><br/>
+            <span style="font-size:12px; color:#475569;">${f.month}</span></div>
+            <div class="btn-group no-print">
+              ${!isStaff && !isPaid ? `<a class="btn btn-sm btn-success" style="text-decoration:none;" href="upi://pay?pa=gurukulhub@upi&pn=Gurukul%20Hub&am=${f.amount}&cu=INR">Pay via UPI</a>` : ""}
+              ${isStaff ? `<button class="btn btn-sm ${isPaid ? "btn-warning" : "btn-success"}" onclick="toggleFee('${doc.id}','${isPaid ? "Pending" : "Paid"}')">${isPaid ? "Mark Due" : "Mark Paid"}</button>
+              <button class="btn btn-sm btn-danger" onclick="delDoc('fees','${doc.id}',loadFees)">Delete</button>` : ""}
+            </div>
+          </div>`;
+      });
+      box.innerHTML = html || "<p class='empty-msg'>Abhi koi fee record nahi hai.</p>";
+    }
+    async function toggleFee(id, status) { await db.collection("fees").doc(id).update({ status }); loadFees(); }
+
+    // NOTES
     async function addNote() {
       const title = document.getElementById("note-title").value.trim();
       const subject = document.getElementById("note-subject").value.trim();
       const link = document.getElementById("note-link").value.trim();
       if (!title || !link) return alert("Title aur link daalein.");
-      await db.collection("notes").add({
-        title, subject, link, addedBy: currentUser.email,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      document.getElementById("note-title").value = "";
-      document.getElementById("note-link").value = "";
+      await db.collection("notes").add({ title, subject, link, addedBy: currentUser.email, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      document.getElementById("note-title").value = ""; document.getElementById("note-link").value = "";
       loadNotes();
     }
-
     async function loadNotes() {
       const box = document.getElementById("notes-list");
       const snap = await db.collection("notes").orderBy("createdAt", "desc").get();
       if (snap.empty) return (box.innerHTML = "<p class='empty-msg'>Abhi koi note upload nahi hua hai.</p>");
-      const isStaff = currentRole !== "student";
       let html = "";
       snap.forEach((doc) => {
         const n = doc.data();
-        html += `
-          <div class="list-item">
-            <div>
-              <strong>${n.title}</strong> <span class="badge">${n.subject || "General"}</span><br/>
-              <a href="${n.link}" target="_blank" style="font-size:12px; color:#4f46e5; font-weight:600;">Open Note / PDF ↗</a>
-            </div>
-            ${isStaff ? `<button class="btn btn-sm btn-danger" onclick="delDoc('notes','${doc.id}',loadNotes)">Delete</button>` : ""}
-          </div>`;
+        html += `<div class="list-item"><div><strong>${n.title}</strong> <span class="badge">${n.subject || "General"}</span><br/>
+        <a href="${n.link}" target="_blank" style="font-size:12px; color:#4f46e5; font-weight:600;">Open Note / PDF ↗</a></div>
+        ${currentRole !== "student" ? `<button class="btn btn-sm btn-danger" onclick="delDoc('notes','${doc.id}',loadNotes)">Delete</button>` : ""}</div>`;
       });
       box.innerHTML = html;
     }
 
-    // 6. ATTENDANCE
+    // ATTENDANCE
     async function markAttendance() {
       const email = document.getElementById("att-email").value.trim().toLowerCase();
       const date = document.getElementById("att-date").value;
       const status = document.getElementById("att-status").value;
       if (!email || !date) return alert("Email aur date daalein.");
-      await db.collection("attendance").add({
-        email, date, status,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      document.getElementById("att-email").value = "";
-      loadAttendance();
+      await db.collection("attendance").add({ email, date, status, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      document.getElementById("att-email").value = ""; loadAttendance();
     }
-
     async function loadAttendance() {
       const box = document.getElementById("attendance-list");
       const snap = await db.collection("attendance").orderBy("createdAt", "desc").get();
@@ -742,111 +804,71 @@
       snap.forEach((doc) => {
         const a = doc.data();
         if (currentRole === "student" && (a.email || "").toLowerCase() !== currentUser.email.toLowerCase()) return;
-        const isP = a.status === "Present";
-        html += `
-          <div class="list-item">
-            <div>
-              <strong>${a.email}</strong> <span class="badge ${isP ? "badge-paid" : "badge-due"}">${a.status}</span><br/>
-              <span style="font-size:12px; color:#475569;">Date: ${a.date}</span>
-            </div>
-            ${currentRole !== "student" ? `<button class="btn btn-sm btn-danger" onclick="delDoc('attendance','${doc.id}',loadAttendance)">Delete</button>` : ""}
-          </div>`;
+        html += `<div class="list-item"><div><strong>${a.email}</strong> <span class="badge ${a.status === "Present" ? "badge-paid" : "badge-due"}">${a.status}</span><br/>
+        <span style="font-size:12px; color:#475569;">Date: ${a.date}</span></div>
+        ${currentRole !== "student" ? `<button class="btn btn-sm btn-danger" onclick="delDoc('attendance','${doc.id}',loadAttendance)">Delete</button>` : ""}</div>`;
       });
       box.innerHTML = html || "<p class='empty-msg'>Abhi koi attendance record nahi hai.</p>";
     }
 
-    // 7. ASK SIR / DOUBTS
+    // DOUBTS
     async function postDoubt() {
       const text = document.getElementById("doubt-text").value.trim();
       if (!text) return alert("Pehle apna doubt likhein.");
-      await db.collection("doubts").add({
-        text, by: currentUser.email, reply: "",
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      document.getElementById("doubt-text").value = "";
-      loadDoubts();
+      await db.collection("doubts").add({ text, by: currentUser.email, reply: "", createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      document.getElementById("doubt-text").value = ""; loadDoubts();
     }
-
     async function replyDoubt(id) {
       const ans = prompt("Apna answer / reply likhein:");
       if (!ans) return;
-      await db.collection("doubts").doc(id).update({ reply: ans });
-      loadDoubts();
+      await db.collection("doubts").doc(id).update({ reply: ans }); loadDoubts();
     }
-
     async function loadDoubts() {
       const box = document.getElementById("doubts-list");
       const snap = await db.collection("doubts").orderBy("createdAt", "desc").get();
       if (snap.empty) return (box.innerHTML = "<p class='empty-msg'>Abhi koi doubt nahi hai.</p>");
-      const isStaff = currentRole !== "student";
       let html = "";
       snap.forEach((doc) => {
         const d = doc.data();
-        html += `
-          <div class="list-item" style="align-items:flex-start;">
-            <div style="flex:1;">
-              <strong>Q: ${d.text}</strong><br/>
-              <span style="font-size:11px; color:#64748b;">By: ${d.by}</span>
-              ${d.reply ? `<div style="margin-top:6px; padding:8px; background:#eef2ff; border-radius:8px; font-size:13px;"><strong>Ans:</strong> ${d.reply}</div>` : ""}
-            </div>
-            <div class="btn-group">
-              ${isStaff ? `<button class="btn btn-sm" onclick="replyDoubt('${doc.id}')">Reply</button>
-              <button class="btn btn-sm btn-danger" onclick="delDoc('doubts','${doc.id}',loadDoubts)">Delete</button>` : ""}
-            </div>
-          </div>`;
+        html += `<div class="list-item" style="align-items:flex-start;"><div style="flex:1;"><strong>Q: ${d.text}</strong><br/>
+        <span style="font-size:11px; color:#64748b;">By: ${d.by}</span>
+        ${d.reply ? `<div style="margin-top:6px; padding:8px; background:#eef2ff; border-radius:8px; font-size:13px;"><strong>Ans:</strong> ${d.reply}</div>` : ""}</div>
+        <div class="btn-group">${currentRole !== "student" ? `<button class="btn btn-sm" onclick="replyDoubt('${doc.id}')">Reply</button><button class="btn btn-sm btn-danger" onclick="delDoc('doubts','${doc.id}',loadDoubts)">Delete</button>` : ""}</div></div>`;
       });
       box.innerHTML = html;
     }
 
-    // 8. LIVE NOTICES
+    // NOTICES
     async function postNotice() {
       const title = document.getElementById("notice-title").value.trim();
       const body = document.getElementById("notice-body").value.trim();
       if (!title || !body) return alert("Title aur message dono likhein.");
-      await db.collection("notices").add({
-        title, body, by: currentUser.email,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      document.getElementById("notice-title").value = "";
-      document.getElementById("notice-body").value = "";
-      loadNotices();
+      await db.collection("notices").add({ title, body, by: currentUser.email, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      document.getElementById("notice-title").value = ""; document.getElementById("notice-body").value = ""; loadNotices();
     }
-
     async function loadNotices() {
       const box = document.getElementById("notices-list");
       const snap = await db.collection("notices").orderBy("createdAt", "desc").get();
       if (snap.empty) return (box.innerHTML = "<p class='empty-msg'>Abhi koi notice nahi hai.</p>");
-      const isStaff = currentRole !== "student";
       let html = "";
       snap.forEach((doc) => {
         const n = doc.data();
-        html += `
-          <div class="list-item">
-            <div>
-              <strong>${n.title}</strong><br/>
-              <span style="font-size:13px; color:#334155;">${n.body}</span>
-            </div>
-            ${isStaff ? `<button class="btn btn-sm btn-danger" onclick="delDoc('notices','${doc.id}',loadNotices)">Delete</button>` : ""}
-          </div>`;
+        html += `<div class="list-item"><div><strong>${n.title}</strong><br/><span style="font-size:13px; color:#334155;">${n.body}</span></div>
+        ${currentRole !== "student" ? `<button class="btn btn-sm btn-danger" onclick="delDoc('notices','${doc.id}',loadNotices)">Delete</button>` : ""}</div>`;
       });
       box.innerHTML = html;
     }
 
-    // Helper: Delete doc
     async function delDoc(col, id, cb) {
       if (!confirm("Delete this record?")) return;
-      await db.collection(col).doc(id).delete();
-      cb();
+      await db.collection(col).doc(id).delete(); cb();
     }
 
-    // Service Worker Auto-Update
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").then((reg) => {
         reg.onupdatefound = () => {
           const nw = reg.installing;
-          nw.onstatechange = () => {
-            if (nw.state === "installed" && navigator.serviceWorker.controller) window.location.reload();
-          };
+          nw.onstatechange = () => { if (nw.state === "installed" && navigator.serviceWorker.controller) window.location.reload(); };
         };
       }).catch(() => {});
     }
