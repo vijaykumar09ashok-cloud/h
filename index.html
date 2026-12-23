@@ -152,6 +152,13 @@
       authError.classList.remove("hidden");
     }
 
+    // Handle Google Sign-In redirect result on mobile PWA
+    auth.getRedirectResult().catch((err) => {
+      if (err && err.message) {
+        showError(err.message);
+      }
+    });
+
     auth.onAuthStateChanged(async (user) => {
       if (!user) {
         showOnly(authView);
@@ -186,6 +193,14 @@
       authError.classList.add("hidden");
       const email = document.getElementById("auth-email").value.trim();
       const pass = document.getElementById("auth-password").value;
+      if (!email || !email.includes("@")) {
+        showError("Please enter a valid email address.");
+        return;
+      }
+      if (!pass || pass.length < 6) {
+        showError("Password must be at least 6 characters.");
+        return;
+      }
       try {
         await auth.signInWithEmailAndPassword(email, pass);
       } catch (err) {
@@ -197,6 +212,14 @@
       authError.classList.add("hidden");
       const email = document.getElementById("auth-email").value.trim();
       const pass = document.getElementById("auth-password").value;
+      if (!email || !email.includes("@")) {
+        showError("Please enter a valid email address.");
+        return;
+      }
+      if (!pass || pass.length < 6) {
+        showError("Password must be at least 6 characters.");
+        return;
+      }
       try {
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         await db.collection("users").doc(cred.user.uid).set({
@@ -212,8 +235,9 @@
     document.getElementById("btn-google").onclick = async () => {
       authError.classList.add("hidden");
       const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
       try {
-        await auth.signInWithPopup(provider);
+        await auth.signInWithRedirect(provider);
       } catch (err) {
         showError(err.message);
       }
