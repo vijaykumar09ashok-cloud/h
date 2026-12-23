@@ -23,14 +23,20 @@
     .brand-name { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; color: #0f172a; line-height: 1.1; }
     .brand-name span { background: linear-gradient(135deg, #4f46e5, #7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .brand-tagline { font-size: 12px; font-weight: 600; color: #64748b; letter-spacing: 0.4px; text-transform: uppercase; margin-top: 2px; }
-    .btn { background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff; border: none; padding: 11px 16px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; transition: transform 0.1s, opacity 0.15s; }
+    .btn { background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff; border: none; padding: 10px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 13px; transition: transform 0.1s, opacity 0.15s; }
     .btn:active { transform: scale(0.98); }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 8px; }
     .btn-outline { background: #fff; color: #4f46e5; border: 1.5px solid #c7d2fe; }
     .btn-outline:hover { background: #eef2ff; }
+    .btn-success { background: #16a34a; }
+    .btn-warning { background: #d97706; }
     .btn-danger { background: #dc2626; }
     .hidden { display: none !important; }
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e0e7ff; color: #3730a3; letter-spacing: 0.2px; }
+    .badge-teacher { background: #dcfce7; color: #166534; }
+    .badge-student { background: #f1f5f9; color: #334155; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .stat-label { font-size: 13px; color: #64748b; font-weight: 600; }
     .stat-val { font-size: 30px; font-weight: 800; color: #0f172a; margin-top: 6px; }
@@ -39,7 +45,9 @@
     input:focus, select:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12); }
     .divider { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: #94a3b8; font-size: 12px; font-weight: 600; }
     .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: #e2e8f0; }
-    .google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+    .google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 11px 16px; font-size: 14px; }
+    .user-row { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #fcfdff; }
+    .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -92,8 +100,8 @@
         <input type="password" id="auth-password" placeholder="Min 6 characters" />
 
         <div style="display:flex; gap:8px; margin-top:4px;">
-          <button id="btn-login" class="btn" style="flex:1;">Log In</button>
-          <button id="btn-signup" class="btn btn-outline" style="flex:1;">Sign Up</button>
+          <button id="btn-login" class="btn" style="flex:1; padding:11px 16px; font-size:14px;">Log In</button>
+          <button id="btn-signup" class="btn btn-outline" style="flex:1; padding:11px 16px; font-size:14px;">Sign Up</button>
         </div>
 
         <div class="divider">OR</div>
@@ -139,12 +147,15 @@
       </div>
 
       <div class="card">
-        <div class="header" style="margin-bottom:10px;">
-          <h3>Teachers Login List</h3>
-          <button class="btn btn-outline" onclick="loadTeachersList()">Refresh</button>
+        <div class="header" style="margin-bottom:12px;">
+          <div>
+            <h3>Users & Role Management</h3>
+            <p style="font-size:12px; color:#64748b; margin-top:2px;">Kisi bhi user ko ek click mein Teacher ya Student banayein.</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="refreshAdminData()">Refresh</button>
         </div>
-        <div id="teachers-list">
-          <p style="color:#64748b;">Loading teachers...</p>
+        <div id="users-list">
+          <p style="color:#64748b; font-size:14px;">Loading users...</p>
         </div>
       </div>
     </div>
@@ -156,14 +167,17 @@
           <svg class="brand-logo"><use href="#gurukul-logo"></use></svg>
           <div>
             <h2 id="user-welcome" style="font-size:18px; color:#0f172a;">Welcome</h2>
-            <p id="user-role-label" style="font-size:12px; color:#64748b;"></p>
+            <p style="font-size:12px; color:#64748b; margin-top:2px;">
+              <span id="user-email-label"></span>
+              <span id="user-role-badge" class="badge" style="margin-left:6px;">Student</span>
+            </p>
           </div>
         </div>
         <button class="btn btn-danger" onclick="logoutUser()">Logout</button>
       </div>
       <div class="card">
-        <h3>Your Classroom</h3>
-        <p style="margin-top:6px; color:#475569; font-size:14px;">Aapke batches, notes, schedules aur notices yahan show honge.</p>
+        <h3 id="classroom-title">Your Classroom</h3>
+        <p id="classroom-desc" style="margin-top:6px; color:#475569; font-size:14px;">Aapke batches, notes, schedules aur notices yahan show honge.</p>
       </div>
     </div>
   </div>
@@ -221,10 +235,13 @@
       }
 
       const email = (user.email || "").toLowerCase();
+      const displayName = user.displayName || email.split("@")[0];
 
+      // Save login record
       try {
         await db.collection("login_users").doc(user.uid).set({
           email: email,
+          name: displayName,
           lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
           uid: user.uid
         }, { merge: true });
@@ -232,14 +249,58 @@
         console.warn("login_users update skipped:", e);
       }
 
+      // Ensure user profile exists in 'users' collection
+      let userRole = "student";
+      let isApproved = true;
+
+      if (email !== OWNER_EMAIL.toLowerCase()) {
+        try {
+          const userRef = db.collection("users").doc(user.uid);
+          const userSnap = await userRef.get();
+          if (!userSnap.exists) {
+            await userRef.set({
+              email: email,
+              name: displayName,
+              role: "student",
+              approved: true,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          } else {
+            const data = userSnap.data();
+            userRole = (data.role || "student").toLowerCase();
+            isApproved = data.approved !== false;
+          }
+        } catch (e) {
+          console.warn("user profile check skipped:", e);
+        }
+      }
+
       if (email === OWNER_EMAIL.toLowerCase()) {
         document.getElementById("admin-email-label").textContent = user.email;
         showOnly(adminView);
-        loadAdminStats();
-        loadTeachersList();
+        refreshAdminData();
       } else {
-        document.getElementById("user-welcome").textContent = `Welcome, ${user.displayName || user.email}`;
-        document.getElementById("user-role-label").textContent = user.email;
+        document.getElementById("user-welcome").textContent = `Welcome, ${displayName}`;
+        document.getElementById("user-email-label").textContent = user.email;
+
+        const roleBadge = document.getElementById("user-role-badge");
+        const title = document.getElementById("classroom-title");
+        const desc = document.getElementById("classroom-desc");
+
+        if (userRole === "teacher") {
+          roleBadge.textContent = isApproved ? "Teacher ✅" : "Teacher (Pending)";
+          roleBadge.className = isApproved ? "badge badge-teacher" : "badge badge-pending";
+          title.textContent = isApproved ? "Teacher Dashboard" : "Approval Pending";
+          desc.textContent = isApproved
+            ? "Aap yahan se apne batches, notes, schedules aur students manage kar sakte hain."
+            : "Aapka teacher account abhi Owner approval ke liye pending hai.";
+        } else {
+          roleBadge.textContent = "Student";
+          roleBadge.className = "badge badge-student";
+          title.textContent = "Student Classroom";
+          desc.textContent = "Aapke batches, notes, schedules aur notices yahan show honge.";
+        }
+
         showOnly(userView);
       }
     });
@@ -279,7 +340,9 @@
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         await db.collection("users").doc(cred.user.uid).set({
           email: email,
+          name: email.split("@")[0],
           role: "student",
+          approved: true,
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
       } catch (err) {
@@ -310,14 +373,19 @@
       auth.signOut();
     }
 
+    function refreshAdminData() {
+      loadAdminStats();
+      loadUsersList();
+    }
+
     async function loadAdminStats() {
       try {
         const usersSnap = await db.collection("users").get();
         let teachers = 0, students = 0;
         usersSnap.forEach((doc) => {
-          const r = (doc.data().role || "").toLowerCase();
+          const r = (doc.data().role || "student").toLowerCase();
           if (r === "teacher") teachers++;
-          else if (r === "student") students++;
+          else students++;
         });
         document.getElementById("stat-teachers").textContent = teachers;
         document.getElementById("stat-students").textContent = students;
@@ -329,51 +397,72 @@
       }
     }
 
-    async function loadTeachersList() {
-      const container = document.getElementById("teachers-list");
-      container.innerHTML = "<p style='color:#64748b;'>Loading teachers...</p>";
+    async function loadUsersList() {
+      const container = document.getElementById("users-list");
+      container.innerHTML = "<p style='color:#64748b; font-size:14px;'>Loading users...</p>";
 
       try {
-        const snap = await db.collection("users").where("role", "==", "teacher").get();
+        const snap = await db.collection("users").get();
         if (snap.empty) {
-          container.innerHTML = "<p style='color:#64748b;'>Abhi koi teacher register nahi hua hai.</p>";
+          container.innerHTML = "<p style='color:#64748b; font-size:14px;'>Abhi koi user register nahi hua hai.</p>";
           return;
         }
 
         let html = "";
         snap.forEach((doc) => {
-          const t = doc.data();
-          const status = t.approved ? "Approved ✅" : "Pending ⏳";
+          const u = doc.data();
+          const role = (u.role || "student").toLowerCase();
+          const isApproved = u.approved !== false;
+
+          let roleBadge = `<span class="badge badge-student">Student</span>`;
+          let actionBtn = `<button class="btn btn-sm btn-success" onclick="setUserRole('${doc.id}', 'teacher', true)">Make Teacher</button>`;
+
+          if (role === "teacher") {
+            roleBadge = isApproved
+              ? `<span class="badge badge-teacher">Teacher ✅</span>`
+              : `<span class="badge badge-pending">Teacher (Pending) ⏳</span>`;
+            actionBtn = isApproved
+              ? `<button class="btn btn-sm btn-warning" onclick="setUserRole('${doc.id}', 'student', true)">Make Student</button>`
+              : `<button class="btn btn-sm btn-success" onclick="setUserRole('${doc.id}', 'teacher', true)">Approve</button>
+                 <button class="btn btn-sm btn-warning" onclick="setUserRole('${doc.id}', 'student', true)">Make Student</button>`;
+          }
+
           html += `
-            <div style="border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div class="user-row">
               <div>
-                <strong>${t.name || "Teacher"}</strong><br/>
-                <span style="font-size:13px; color:#475569;">${t.email || ""}</span><br/>
-                <span class="badge" style="margin-top:4px;">${status}</span>
+                <strong>${u.name || "User"}</strong> ${roleBadge}<br/>
+                <span style="font-size:13px; color:#475569;">${u.email || ""}</span>
               </div>
-              <div style="display:flex; gap:6px;">
-                <button class="btn" onclick="approveTeacher('${doc.id}')">Approve</button>
-                <button class="btn btn-danger" onclick="removeTeacher('${doc.id}')">Delete</button>
+              <div class="btn-group">
+                ${actionBtn}
+                <button class="btn btn-sm btn-danger" onclick="removeUser('${doc.id}')">Delete</button>
               </div>
             </div>
           `;
         });
         container.innerHTML = html;
       } catch (err) {
-        container.innerHTML = `<p style="color:#dc2626;">Error: ${err.message}</p>`;
+        container.innerHTML = `<p style="color:#dc2626; font-size:14px;">Error: ${err.message}</p>`;
       }
     }
 
-    async function approveTeacher(uid) {
-      await db.collection("users").doc(uid).update({ approved: true });
-      loadTeachersList();
+    async function setUserRole(uid, role, approved) {
+      try {
+        await db.collection("users").doc(uid).update({ role: role, approved: approved });
+        refreshAdminData();
+      } catch (err) {
+        alert("Update failed: " + err.message);
+      }
     }
 
-    async function removeTeacher(uid) {
-      if (!confirm("Delete this teacher record?")) return;
-      await db.collection("users").doc(uid).delete();
-      loadTeachersList();
-      loadAdminStats();
+    async function removeUser(uid) {
+      if (!confirm("Delete this user record?")) return;
+      try {
+        await db.collection("users").doc(uid).delete();
+        refreshAdminData();
+      } catch (err) {
+        alert("Delete failed: " + err.message);
+      }
     }
 
     if ("serviceWorker" in navigator) {
