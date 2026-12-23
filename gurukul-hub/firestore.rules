@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwnerEmail() {
+      return signedIn() && request.auth.token.email.lower() == 'vijaykumar.09.ashok@gmail.com';
+    }
+    function myProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function isAdmin() {
+      return isOwnerEmail() || (hasProfile() && myProfile().role == 'admin');
+    }
+    function isApprovedTeacher() {
+      return hasProfile()
+        && myProfile().role == 'teacher'
+        && myProfile().approved == true
+        && myProfile().status == 'active';
+    }
+    function canUploadNotes() {
+      return isAdmin() || (
+        isApprovedTeacher() && myProfile().permissions.canUpload != false
+      );
+    }
+    function canPostNotices() {
+      return isAdmin() || (
+        isApprovedTeacher() && myProfile().permissions.canPostNotices != false
+      );
+    }
+    function isActiveStudent() {
+      return hasProfile()
+        && myProfile().role == 'student'
+        && myProfile().status != 'blocked'
+        && myProfile().status != 'suspended';
+    }
+
+    // Institute settings: public read for login branding, writable only by Owner/Admin
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Batches & access codes: readable during Student signup/login lookup; managed by Owner/Admin
+    match /batches/{batchId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isApprovedTeacher() && batchId in myProfile().batchIds);
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow read: if signedIn() && (
+        request.auth.uid == userId ||
+        isAdmin() ||
+        isApprovedTeacher() ||
+        (resource.data.role == 'teacher' && resource.data.approved == true) ||
+        resource.data.email == request.auth.token.email.lower()
+      );
+      // Only vijaykumar.09.ashok@gmail.com may create an 'admin' role profile
+      allow create: if signedIn() && (
+        isAdmin() ||
+        (request.auth.uid == userId && (
+          request.resource.data.role != 'admin' || isOwnerEmail()
+        ) && (
+          request.resource.data.role != 'teacher' || request.resource.data.approved == false
+        ))
+      );
+      // Only Admin can approve/block teachers, change permissions, or shift roles
+      allow update: if isAdmin() || (
+        request.auth.uid == userId &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'approved', 'status', 'permissions', 'batchIds'])
+      );
+      allow delete: if isAdmin();
+
+      // Per-user AI Doubt Solver history
+      match /aiChats/{chatId} {
+        allow read, write: if signedIn() && request.auth.uid == userId;
+      }
+    }
+
+    // Batch Notes, DPPs & PYQs
+    match /notes/{noteId} {
+      allow read: if isAdmin()
+        || (isApprovedTeacher() && resource.data.batchId in myProfile().batchIds)
+        || (isActiveStudent() && resource.data.batchId == myProfile().batchId);
+      allow create: if isAdmin()
+        || (canUploadNotes() && request.resource.data.batchId in myProfile().batchIds);
+      allow update: if isAdmin()
+        || (canUploadNotes() && resource.data.batchId in myProfile().batchIds)
+        || (isActiveStudent() && resource.data.batchId == myProfile().batchId && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['downloads']));
+      allow delete: if isAdmin() || (isApprovedTeacher() && resource.data.uploadedBy == request.auth.uid);
+    }
+
+    // Live Notice Board
+    match /notices/{noticeId} {
+      allow read: if isAdmin()
+        || (isApprovedTeacher() && (resource.data.batchId == 'all' || resource.data.batchId in myProfile().batchIds))
+        || (isActiveStudent() && (resource.data.batchId == 'all' || resource.data.batchId == myProfile().batchId));
+      allow create: if canPostNotices();
+      allow update: if isAdmin()
+        || (canPostNotices() && resource.data.postedBy == request.auth.uid)
+        || (signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']));
+      allow delete: if isAdmin() || (isApprovedTeacher() && resource.data.postedBy == request.auth.uid);
+    }
+
+    // Ask Sir direct doubt threads
+    match /threads/{threadId} {
+      allow read: if isAdmin()
+        || (isApprovedTeacher() && resource.data.teacherId == request.auth.uid)
+        || (isActiveStudent() && resource.data.studentId == request.auth.uid);
+      allow create: if isActiveStudent() && request.resource.data.studentId == request.auth.uid;
+      allow update: if isAdmin()
+        || (isApprovedTeacher() && resource.data.teacherId == request.auth.uid)
+        || (isActiveStudent() && resource.data.studentId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    // Activity audit log
+    match /activities/{actId} {
+      allow read: if isAdmin();
+      allow create: if signedIn();
+      allow delete: if isAdmin();
+    }
+  }
+}
